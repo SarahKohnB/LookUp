@@ -248,6 +248,11 @@ Aguarde o carregamento do modelo de Inteligência Artificial e a conexão com a 
 
 Quando o servidor iniciar, abra o navegador e acesse:
 
+1- Notebook Principal
+```text
+http://127.0.0.1:5000/login
+```
+2- Notebook Secundário
 ```text
 http://127.0.0.1:5000/login
 ```
