@@ -165,8 +165,9 @@ def processar_camera():
 
     camera = cv2.VideoCapture(INDICE_CAMERA)
 
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     if not camera.isOpened():
         print("ERRO: nao foi possivel abrir a webcam.")
@@ -193,7 +194,8 @@ def processar_camera():
                 time.sleep(0.1)
                 continue
 
-            resultados = modelo(imagem)
+            with torch.inference_mode():
+                resultados = modelo(imagem, size=416)
             imagem_resultado = imagem.copy()
 
             epis_detectados = set()
@@ -388,7 +390,7 @@ def processar_camera():
             sucesso_jpeg, buffer = cv2.imencode(
                 ".jpg",
                 imagem_resultado,
-                [int(cv2.IMWRITE_JPEG_QUALITY), 80]
+                [int(cv2.IMWRITE_JPEG_QUALITY), 65]
             )
 
             if sucesso_jpeg:
