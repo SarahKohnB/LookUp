@@ -27,7 +27,7 @@ def login_obrigatorio(funcao):
     @wraps(funcao)
     def verificar_login(*args, **kwargs):
         if not session.get("gerente_logado"):
-            return redirect(url_for("login"))
+            return redirect(url_for("login", next=request.path))
         return funcao(*args, **kwargs)
     return verificar_login
 
@@ -432,6 +432,7 @@ def gerar_video():
         time.sleep(0.03)
 
 
+
 # ==========================================
 # LOGIN
 # ==========================================
@@ -441,6 +442,11 @@ def login():
     erro = ""
 
     if session.get("gerente_logado"):
+        destino = request.args.get("next")
+
+        if destino == "/mobile":
+            return redirect(url_for("pagina_mobile"))
+
         return redirect(url_for("pagina_inicial"))
 
     if request.method == "POST":
@@ -449,6 +455,12 @@ def login():
 
         if usuario == USUARIO_GERENTE and senha == SENHA_GERENTE:
             session["gerente_logado"] = True
+
+            destino = request.args.get("next")
+
+            if destino == "/mobile":
+                return redirect(url_for("pagina_mobile"))
+
             return redirect(url_for("pagina_inicial"))
 
         erro = "Usuário ou senha incorretos."
@@ -609,7 +621,14 @@ def pagina_inicial():
         "index.html",
         notificacoes=lista
     )
+# ==========================================
+# PAGINA MOBILE DO GERENTE
+# ==========================================
 
+@app.route("/mobile")
+@login_obrigatorio
+def pagina_mobile():
+    return render_template("mobile.html")
 
 # ==========================================
 # STATUS ATUAL DOS EPIs

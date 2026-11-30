@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Look Up Mobile</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='mobile.css') }}">
+</head>
+
+<body>
+
+    <header class="cabecalho">
+        <div class="logo">LOOK UP</div>
+        <p>Monitoramento de segurança</p>
+    </header>
+
+    <main class="container">
+
+        <section class="card">
+            <h2>Monitoramento</h2>
+
+            <div id="camera-status" class="status camera-off">
+                Verificando câmera...
+            </div>
+
+            <div id="status-geral" class="status-geral">
+                Aguardando detecção
+            </div>
+
+            <p id="pessoa-status">
+                Aguardando informações...
+            </p>
+        </section>
+
+        <section class="card">
+
+            <h2>EPIs detectados</h2>
+
+            <div class="lista-epis">
+
+                <div class="epi">
+                    <span>Capacete</span>
+                    <strong id="helmet">AGUARDANDO</strong>
+                </div>
+
+                <div class="epi">
+                    <span>Colete</span>
+                    <strong id="vest">AGUARDANDO</strong>
+                </div>
+
+                <div class="epi">
+                    <span>Luvas</span>
+                    <strong id="gloves">AGUARDANDO</strong>
+                </div>
+
+                <div class="epi">
+                    <span>Óculos</span>
+                    <strong id="glasses">AGUARDANDO</strong>
+                </div>
+
+                <div class="epi">
+                    <span>Máscara</span>
+                    <strong id="mask">AGUARDANDO</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <div class="titulo-notificacoes">
+                <h2>Notificações recentes</h2>
+                <span id="contador">0 alertas</span>
+            </div>
+
+            <div id="lista-notificacoes">
+
+                <p class="vazio">
+                    Nenhuma notificação registrada.
+                </p>
+
+            </div>
+
+        </section>
+
+        <footer>
+            Look Up | Segurança através da tecnologia
+        </footer>
+
+    </main>
+
+    <script>
+
+        const nomesEpis = {
+            helmet: "Capacete",
+            vest: "Colete",
+            gloves: "Luvas",
+            glasses: "Óculos",
+            mask: "Máscara"
+        };
+
+        // ATUALIZA O STATUS ATUAL
+
+        function atualizarStatus() {
+
+            fetch("/api/status")
+                .then(resposta => resposta.json())
+                .then(dados => {
+
+                    const camera = document.getElementById("camera-status");
+                    const geral = document.getElementById("status-geral");
+                    const pessoa = document.getElementById("pessoa-status");
+
+                    // CAMERA
+
+                    if (dados.camera_online) {
+
+                        camera.textContent = "Câmera conectada";
+                        camera.className = "status camera-on";
+
+                    } else {
+
+                        camera.textContent = "Câmera desconectada";
+                        camera.className = "status camera-off";
+
+                    }
+
+                    // STATUS GERAL
+
+                    geral.textContent = dados.tipo || "Aguardando";
+                    geral.className = "status-geral";
+
+                    if (dados.tipo === "EPI COMPLETO") {
+
+                        geral.classList.add("completo");
+
+                    } else if (dados.tipo === "EPI INCOMPLETO") {
+
+                        geral.classList.add("incompleto");
+
+                    }
+
+                    // PESSOA
+
+                    if (dados.pessoa_detectada) {
+
+                        pessoa.textContent = "Pessoa detectada pela câmera";
+
+                    } else {
+
+                        pessoa.textContent = "Nenhuma pessoa detectada";
+
+                    }
+
+                    // EPIS
+
+                    for (const epi in nomesEpis) {
+
+                        const elemento = document.getElementById(epi);
+                        const status = dados.epis[epi] || "AGUARDANDO";
+
+                        elemento.textContent = status;
+                        elemento.className = "";
+
+                        if (status === "OK") {
+
+                            elemento.classList.add("epi-ok");
+
+                        } else if (status === "NAO DETECTADO") {
+
+                            elemento.classList.add("epi-ausente");
+
+                        } else {
+
+                            elemento.classList.add("epi-pendente");
+
+                        }
+
+                    }
+
+                })
+                .catch(() => {
+
+                    document.getElementById("camera-status").textContent =
+                        "Não foi possível acessar o servidor";
+
+                    document.getElementById("camera-status").className =
+                        "status camera-off";
+
+                });
+
+        }
+
+
+        // ATUALIZA AS NOTIFICACOES
+
+        function atualizarNotificacoes() {
+
+            fetch("/notificacoes")
+                .then(resposta => resposta.json())
+                .then(dados => {
+
+                    const lista = document.getElementById("lista-notificacoes");
+                    const contador = document.getElementById("contador");
+
+                    contador.textContent = dados.length + " alertas";
+
+                    lista.innerHTML = "";
+
+                    if (dados.length === 0) {
+
+                        lista.innerHTML = `
+                            <p class="vazio">
+                                Nenhuma notificação registrada.
+                            </p>
+                        `;
+
+                        return;
+
+                    }
+
+                    dados.forEach(notificacao => {
+
+                        const card = document.createElement("div");
+                        card.className = "notificacao";
+
+                        const titulo = document.createElement("h3");
+
+                        titulo.textContent = notificacao.tipo;
+
+                        if (notificacao.tipo === "EPI COMPLETO") {
+
+                            titulo.className = "titulo-completo";
+
+                        } else {
+
+                            titulo.className = "titulo-incompleto";
+
+                        }
+
+                        const data = document.createElement("p");
+                        data.className = "data";
+                        data.textContent = notificacao.data;
+
+                        const detalhes = document.createElement("div");
+                        detalhes.className = "detalhes-epis";
+
+                        for (const epi in nomesEpis) {
+
+                            const item = document.createElement("span");
+
+                            const nome = nomesEpis[epi];
+                            const status = notificacao[epi];
+
+                            item.textContent = nome + ": " + status;
+
+                            if (status === "OK") {
+
+                                item.className = "detalhe-ok";
+
+                            } else {
+
+                                item.className = "detalhe-ausente";
+
+                            }
+
+                            detalhes.appendChild(item);
+
+                        }
+
+                        card.appendChild(titulo);
+                        card.appendChild(data);
+                        card.appendChild(detalhes);
+
+                        lista.appendChild(card);
+
+                    });
+
+                })
+                .catch(() => {
+
+                    document.getElementById("lista-notificacoes").innerHTML =
+                        `<p class="vazio">Erro ao carregar notificações.</p>`;
+
+                });
+
+        }
+
+
+        // ATUALIZACAO AUTOMATICA
+
+        atualizarStatus();
+        atualizarNotificacoes();
+
+        setInterval(atualizarStatus, 2000);
+        setInterval(atualizarNotificacoes, 3000);
+
+    </script>
+
+</body>
+</html>
