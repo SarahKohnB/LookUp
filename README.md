@@ -254,7 +254,7 @@ http://127.0.0.1:5000/login
 ```
 2- Notebook Secundário
 ```text
-http://127.0.0.1:5000/login
+http://10.106.223.148:5000/login
 ```
 
 **Dados de acesso:**
